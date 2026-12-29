@@ -24,6 +24,13 @@ internal class SlowerFromCacheCollectorTest {
     }
 
     @Test
+    fun noWarningForUpToDateTaskWithOriginTime() {
+        underTest.onEvent(descriptorWithName("processResources"), finishWithTime(5, skipMessage = "UP-TO-DATE"))
+
+        assertThat(underTest.onFinish()).isEmpty()
+    }
+
+    @Test
     fun noWarningWhenSameAsCache() {
         underTest.onEvent(descriptorWithName("fasterFromCache"), finishWithTime(6))
 
@@ -62,7 +69,8 @@ internal class SlowerFromCacheCollectorTest {
     fun finishWithTime(
         originExecutionTime: Long,
         thisExecutionTime: Long = 6,
-    ): OperationFinishEvent = OperationFinishEvent(0, thisExecutionTime, null, Result(originExecutionTime))
+        skipMessage: String = "FROM-CACHE",
+    ): OperationFinishEvent = OperationFinishEvent(0, thisExecutionTime, null, Result(originExecutionTime, skipMessage))
 
     fun descriptorWithName(name: String): BuildOperationDescriptor =
         BuildOperationDescriptor
@@ -71,8 +79,9 @@ internal class SlowerFromCacheCollectorTest {
 
     internal class Result(
         private val originExecutionTime: Long,
+        private val skipMessage: String,
     ) : ExecuteTaskBuildOperationType.Result {
-        override fun getSkipMessage(): String? = throw NotImplementedError()
+        override fun getSkipMessage(): String = skipMessage
 
         override fun getSkipReasonMessage(): String? = throw NotImplementedError()
 

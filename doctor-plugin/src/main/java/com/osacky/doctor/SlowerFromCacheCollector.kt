@@ -2,6 +2,7 @@ package com.osacky.doctor
 
 import com.gradle.develocity.agent.gradle.adapters.BuildScanAdapter
 import com.osacky.doctor.internal.NEGATIVE_SAVINGS
+import org.gradle.api.internal.tasks.TaskExecutionOutcome
 import org.gradle.api.internal.tasks.execution.ExecuteTaskBuildOperationType
 import org.gradle.api.provider.Provider
 import org.gradle.internal.operations.BuildOperationDescriptor
@@ -21,7 +22,9 @@ class SlowerFromCacheCollector(
         finishEvent: OperationFinishEvent,
     ) {
         val executeResult = finishEvent.result
-        if (executeResult is ExecuteTaskBuildOperationType.Result) {
+        if (executeResult is ExecuteTaskBuildOperationType.Result &&
+            executeResult.skipMessage == TaskExecutionOutcome.FROM_CACHE.message
+        ) {
             val duration = finishEvent.endTime - finishEvent.startTime
             // If the current execution took longer than the original execution, let's print out a warning.
             if (executeResult.originExecutionTime != null) {
